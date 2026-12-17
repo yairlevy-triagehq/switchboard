@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>Agent Hub Mini App</title>
 <meta name="claude:search" content="A phone-sized mini app called Agent Hub with warm cream and orange styling. It has five tabs: Home with an ask box and an approval card, Plan, Compare two tools on one task, Evidence with model test scores, and Setup for tool connections and limits. Uses example data. Resembles a Telegram Mini App.">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{--bg:#FFF7ED;--card:#fff;--ink:#2A1A0E;--mut:#6B5545;--acc:#C2410C;--soft:#FCE9D6;--line:#F0D9BF;--r:18px}
@@ -18,7 +19,7 @@ p{margin:0}
 .card{background:var(--card);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:10px}
 .row{display:flex;gap:8px;align-items:center}
 .sp{justify-content:space-between}
-button{font:inherit;cursor:pointer;min-height:44px;border-radius:var(--r);padding:0 16px;font-weight:600;font-size:15px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font:inherit;cursor:pointer;min-height:44px;border-radius:var(--r);padding:0 16px;font-weight:600;font-size:15px;border:1px solid var(--line);background:transparent;color:var(--ink)}
 button.p{background:var(--acc);color:#fff;border:0}
 button.g{background:var(--soft);border:0}
 button.f{flex:1}
@@ -125,6 +126,12 @@ document.addEventListener("click",e=>{
 $("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeSheet()});
 const h=location.hash.slice(1);if(V[h])S.tab=h;
 try{const w=window.Telegram&&Telegram.WebApp;if(w){w.ready();w.expand()}}catch(e){}
+try{ // belt and braces: tell Telegram the page is ready even if its helper script did not load (desktop apps keep a loading layer over the page until then)
+ const m=JSON.stringify({eventType:"web_app_ready",eventData:{}});
+ if(window.TelegramWebviewProxy&&TelegramWebviewProxy.postEvent)TelegramWebviewProxy.postEvent("web_app_ready","{}");
+ else if(window.parent!==window)window.parent.postMessage(m,"*");
+ if(window.TelegramWebviewProxy&&TelegramWebviewProxy.postEvent)TelegramWebviewProxy.postEvent("web_app_expand","{}");
+}catch(e){}
 render();
 </script>
 </body>
