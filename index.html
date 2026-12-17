@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Agent Hub Mini App</title>
-<meta name="claude:search" content="A phone-sized mini app called Agent Hub with warm cream and orange styling. It has five tabs: Home with an ask box and an approval card, Plan, Compare two tools on one task, Evidence with model test scores, and Setup for tool connections and limits. Uses example data. Resembles a Telegram Mini App.">
+<title>Switchboard</title>
+<meta name="claude:search" content="A phone-sized mini app called Switchboard with warm cream and orange styling. It has five tabs: Home with an ask box and an approval card, Plan, Compare two tools on one task, Evidence with model test scores, and Setup for tool connections and limits. Uses example data. Resembles a Telegram Mini App.">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
@@ -27,8 +27,28 @@ button.f{flex:1}
 .chip.on{background:var(--acc);color:#fff}
 .tag{font-size:12px;font-weight:600;color:var(--mut);border:1px solid var(--line);padding:3px 8px;border-radius:999px}
 .bar{height:8px;border-radius:4px;background:var(--soft)}.bar i{display:block;height:8px;border-radius:4px;background:var(--acc)}
-#q{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;color:var(--ink)}
+#q{width:100%;min-height:84px;resize:none;border:0;outline:0;background:transparent;font:inherit;font-size:17px;line-height:24px;color:var(--ink)}
 #q::placeholder{color:var(--mut)}
+main.home{justify-content:center;padding-bottom:12vh}
+.hero{text-align:center;font-size:30px;line-height:38px;font-weight:700;margin-bottom:6px}
+.composer{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:14px 14px 10px;display:flex;flex-direction:column;gap:6px;box-shadow:0 2px 10px rgba(120,60,10,.07)}
+.send{width:44px;min-height:44px;padding:0;border-radius:50%;background:var(--acc);border:0;color:#fff;display:flex;align-items:center;justify-content:center}
+.send svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+header{display:flex;align-items:center;gap:8px;padding:6px 10px;min-height:56px}
+header button{width:44px;padding:0;border:0;display:flex;align-items:center;justify-content:center}
+header svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:1.9;stroke-linecap:round}
+header b{font-size:17px}
+#drawer{position:absolute;inset:0;display:none;z-index:5}
+#drawer.show{display:flex}
+#drawer .panel{width:82%;max-width:330px;background:var(--card);height:100%;padding:16px 14px;display:flex;flex-direction:column;gap:4px;overflow-y:auto;box-shadow:4px 0 24px rgba(42,26,14,.25)}
+#drawer .scrim{flex:1;background:rgba(42,26,14,.45)}
+.item{justify-content:flex-start;gap:12px;border:0;border-radius:12px;min-height:46px;width:100%;text-align:left;font-weight:500;padding:0 12px;display:flex;align-items:center}
+.item.on{background:var(--soft);color:var(--acc);font-weight:700}
+.item svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sec{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--mut);margin:14px 12px 4px}
+.sw{width:46px;min-height:28px;height:28px;border-radius:14px;padding:0;background:var(--line);border:0;position:relative;flex:none}
+.sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.15s}
+.sw.on{background:var(--acc)}.sw.on i{left:21px}
 .big{background:var(--card);border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;min-height:44px;color:var(--mut);font-size:16px}
 nav{display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;border:0;border-radius:0;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:500;color:var(--mut);padding:0}
@@ -48,8 +68,9 @@ code{background:var(--soft);padding:2px 6px;border-radius:6px;font-size:13px}
 </head>
 <body>
 <div id="app">
+<header><button id="menuBtn" data-menu="1" aria-label="Open menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><b id="ttl">Switchboard</b></header>
 <main id="main"></main>
-<nav id="nav"></nav>
+<div id="drawer"><div class="panel" id="panel"></div><div class="scrim" data-menu="0"></div></div>
 <div id="toast" role="status"></div>
 <div id="modal"><div id="sheet"></div></div>
 </div>
@@ -61,7 +82,7 @@ const D={
  tools:[["Zo Computer","zo"],["Notis","notis"],["Poke","poke"]],
  ideas:["Plan the trip to London","Catch me up on email"]
 };
-const S={tab:"home",ok:true,tier:"Balanced",pick:null,planOk:false};
+const S={tab:"home",ok:true,tier:"Balanced",pick:null,planOk:false,menu:false,conf:false};
 const I={home:'<path d="M4 11l8-7 8 7v9H4z"/>',spark:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',arrows:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>',chart:'<path d="M5 20V10M12 20V4M19 20v-7"/>',shield:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'};
 const svg=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 const T=[["home","Home","home"],["plan","Plan","spark"],["compare","Compare","arrows"],["evidence","Evidence","chart"],["setup","Setup","shield"]];
@@ -71,12 +92,9 @@ function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");cl
 function sheet(h){$("#sheet").innerHTML=h;$("#modal").classList.add("show")}
 function closeSheet(){$("#modal").classList.remove("show")}
 const V={
-home:()=>`<p class="mut" style="display:flex;gap:6px;align-items:center">Shabbat mode on. No messages until Saturday night.</p>
-<div><p class="mut">Wednesday evening</p><h1>Good evening, Yair</h1></div>
-<form id="ask" class="big" autocomplete="off"><input id="q" type="text" placeholder="What do you need?" maxlength="500" enterkeyhint="send"><button type="submit" class="chip on" style="flex:none">Send</button></form>
-${D.ideas.map(x=>`<button class="g" style="text-align:left;font-weight:500" data-send="${x}">${x}</button>`).join("")}
-${S.ok?`<div class="card"><div class="row sp"><b>Needs your OK</b><span class="chip on" style="display:inline-flex;align-items:center">1</span></div><p class="mut">Send Poke a reminder: book flights Sunday 9:00</p><div class="row"><button class="p f" data-a="approve">Approve</button><button class="f" data-a="later">Not now</button></div></div>`:`<div class="card"><b>All clear</b><p class="mut">Nothing is waiting for you.</p></div>`}
-<button class="g" data-go="week">See your week</button>`,
+home:()=>`<div class="hero">Hi Yair, what can we do today?</div>
+<form id="ask" class="composer" autocomplete="off"><textarea id="q" rows="3" placeholder="Ask anything, or tell me what to get done" maxlength="500" enterkeyhint="send"></textarea><div class="row" style="justify-content:flex-end"><button type="submit" class="send" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div></form>
+<div class="row" style="flex-wrap:wrap;justify-content:center">${D.ideas.map(x=>`<button class="chip" data-send="${x}">${x}</button>`).join("")}</div>`,
 plan:()=>`<p class="dot" style="font-size:12px;font-weight:700;letter-spacing:.06em">I HEARD</p>
 <h1 style="font-size:23px;line-height:31px">“Find me a flight to London a week before Rosh Hashana, and remind me to book it.”</h1>
 <div class="card"><p class="mut" style="font-weight:700;letter-spacing:.06em;font-size:12px">MY PLAN</p>
@@ -106,10 +124,23 @@ week:()=>`<p class="dot" style="font-size:12px;font-weight:700;letter-spacing:.0
 <div class="card" style="padding:20px"><p class="dot" style="font-size:12px;font-weight:700;letter-spacing:.06em">TRY NEXT</p><b style="font-size:19px;line-height:25px">Connect Zo for email and file tasks</b><p class="mut">It answers in the same call, so I can test it on your real tasks.</p><button class="p" data-key="zo">Show me how</button></div>
 <span class="tag" style="align-self:flex-start">Example data</span><button data-go="home">Back home</button>`
 };
+const MENU=[["home","New task","home"],["plan","Plan",  "spark"],["compare","Compare","arrows"],["evidence","Evidence","chart"],["setup","Setup","shield"],["week","Your week","chart"]];
+function panel(){return `<div class="row sp" style="padding:4px 8px 10px"><b style="font-size:19px">Switchboard</b><button class="chip" data-menu="0" aria-label="Close menu">Close</button></div>
+${MENU.map(([k,l,i])=>`<button class="item ${S.tab==k?"on":""}" data-go="${k}">${svg(i)}${l}${k=="plan"&&S.ok?'<span class="chip on" style="margin-left:auto;display:inline-flex;align-items:center;min-height:24px">1 needs OK</span>':""}</button>`).join("")}
+<p class="sec">RECENT (EXAMPLES)</p>
+<button class="item" data-send="Plan the trip to London">Plan the trip to London</button>
+<button class="item" data-send="Catch me up on email">Catch me up on email</button>
+<p class="sec">SETTINGS (PREVIEW, NOT SAVED YET)</p>
+<div class="row" style="padding:0 12px 6px;flex-wrap:wrap">${["Cheapest","Balanced","Best"].map(t=>`<button class="chip ${S.tier==t?"on":""}" data-tier="${t}">${t}</button>`).join("")}</div>
+<div class="row sp" style="padding:6px 12px"><span>Ask before every task</span><button class="sw ${S.conf?"on":""}" data-conf="1" role="switch" aria-checked="${S.conf}" aria-label="Ask before every task"><i></i></button></div>
+<p class="mut" style="padding:8px 12px">Real settings still live in the bot: /mode and /confirm.</p>`}
 function render(){
- $("#main").innerHTML=V[S.tab]();
- $("#nav").innerHTML=T.map(([k,l,i])=>`<button class="${S.tab==k?"on":""}" data-go="${k}" ${S.tab==k?'aria-current="page"':""}>${svg(i)}${l}</button>`).join("");
- $("#main").scrollTop=0;
+ const m=$("#main");m.className=S.tab=="home"?"home":"";
+ m.innerHTML=V[S.tab]();
+ $("#panel").innerHTML=panel();
+ $("#drawer").classList.toggle("show",S.menu);
+ $("#ttl").textContent=S.tab=="home"?"Switchboard":(MENU.find(x=>x[0]==S.tab)||["","Switchboard"])[1];
+ m.scrollTop=0;
  try{history.replaceState(null,"","#"+S.tab)}catch(e){}
 }
 function send(t){t=(t||"").trim();if(!t)return;
@@ -117,11 +148,14 @@ function send(t){t=(t||"").trim();if(!t)return;
  if(w&&w.initData&&w.sendData){w.sendData(JSON.stringify({task:t}))}   // hands the text to the bot and closes the app; the answer arrives in the chat
  else toast("Open me from the bot's button at the bottom of the chat, then Send works.")}
 document.addEventListener("submit",e=>{if(e.target.id==="ask"){e.preventDefault();send($("#q").value)}});
+document.addEventListener("keydown",e=>{if(e.target.id==="q"&&e.key==="Enter"&&!e.shiftKey){e.preventDefault();send(e.target.value)}});
 document.addEventListener("click",e=>{
- const b=e.target.closest("[data-send],[data-go],[data-a],[data-tier],[data-pick],[data-key],[data-close]");if(!b)return;
+ const b=e.target.closest("[data-menu],[data-conf],[data-send],[data-go],[data-a],[data-tier],[data-pick],[data-key],[data-close]");if(!b)return;
  const d=b.dataset;
- if(d.send){send(d.send)}
- else if(d.go){S.tab=d.go;render()}
+ if(d.menu!==undefined){S.menu=d.menu==="1";render()}
+ else if(d.conf){S.conf=!S.conf;render()}
+ else if(d.send){S.menu=false;send(d.send)}
+ else if(d.go){S.tab=d.go;S.menu=false;render()}
  else if(d.tier){S.tier=d.tier;render()}
  else if(d.pick!==undefined){S.pick=d.pick==="tie"?"tie":+d.pick;render();toast(d.pick==="tie"?"Saved: tie":"Saved: "+["Zo Computer","Notis"][+d.pick]+" was better")}
  else if(d.key){const n=D.tools.find(t=>t[1]==d.key)[0];sheet(`<b style="font-size:18px">Connect ${n}</b><p class="mut">1. Sign up and create the key yourself on ${n}'s site.<br>2. On your Mac, open Terminal in the agent-hub folder and run <code>bash setup_tool.sh ${d.key}</code><br>3. Paste the key there. It saves to your Keychain.<br>4. Restart the bot with <code>bash start.sh</code>.</p><p class="mut">Never paste a key into this app or a chat.</p><button class="p" data-close="1">Got it</button>`)}
