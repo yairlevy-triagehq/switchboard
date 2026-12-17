@@ -27,6 +27,8 @@ button.f{flex:1}
 .chip.on{background:var(--acc);color:#fff}
 .tag{font-size:12px;font-weight:600;color:var(--mut);border:1px solid var(--line);padding:3px 8px;border-radius:999px}
 .bar{height:8px;border-radius:4px;background:var(--soft)}.bar i{display:block;height:8px;border-radius:4px;background:var(--acc)}
+#q{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;color:var(--ink)}
+#q::placeholder{color:var(--mut)}
 .big{background:var(--card);border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;min-height:44px;color:var(--mut);font-size:16px}
 nav{display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav button{flex:1;border:0;border-radius:0;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:500;color:var(--mut);padding:0}
@@ -71,8 +73,8 @@ function closeSheet(){$("#modal").classList.remove("show")}
 const V={
 home:()=>`<p class="mut" style="display:flex;gap:6px;align-items:center">Shabbat mode on. No messages until Saturday night.</p>
 <div><p class="mut">Wednesday evening</p><h1>Good evening, Yair</h1></div>
-<div class="big"><span style="flex:1">What do you need?</span><span style="color:var(--acc);width:22px;height:22px">${svg("mic")}</span></div>
-${D.ideas.map(x=>`<button class="g" style="text-align:left;font-weight:500" data-go="plan">${x}</button>`).join("")}
+<form id="ask" class="big" autocomplete="off"><input id="q" type="text" placeholder="What do you need?" maxlength="500" enterkeyhint="send"><button type="submit" class="chip on" style="flex:none">Send</button></form>
+${D.ideas.map(x=>`<button class="g" style="text-align:left;font-weight:500" data-send="${x}">${x}</button>`).join("")}
 ${S.ok?`<div class="card"><div class="row sp"><b>Needs your OK</b><span class="chip on" style="display:inline-flex;align-items:center">1</span></div><p class="mut">Send Poke a reminder: book flights Sunday 9:00</p><div class="row"><button class="p f" data-a="approve">Approve</button><button class="f" data-a="later">Not now</button></div></div>`:`<div class="card"><b>All clear</b><p class="mut">Nothing is waiting for you.</p></div>`}
 <button class="g" data-go="week">See your week</button>`,
 plan:()=>`<p class="dot" style="font-size:12px;font-weight:700;letter-spacing:.06em">I HEARD</p>
@@ -110,10 +112,16 @@ function render(){
  $("#main").scrollTop=0;
  try{history.replaceState(null,"","#"+S.tab)}catch(e){}
 }
+function send(t){t=(t||"").trim();if(!t)return;
+ const w=window.Telegram&&Telegram.WebApp;
+ if(w&&w.initData&&w.sendData){w.sendData(JSON.stringify({task:t}))}   // hands the text to the bot and closes the app; the answer arrives in the chat
+ else toast("Open me from the bot's button at the bottom of the chat, then Send works.")}
+document.addEventListener("submit",e=>{if(e.target.id==="ask"){e.preventDefault();send($("#q").value)}});
 document.addEventListener("click",e=>{
- const b=e.target.closest("[data-go],[data-a],[data-tier],[data-pick],[data-key],[data-close]");if(!b)return;
+ const b=e.target.closest("[data-send],[data-go],[data-a],[data-tier],[data-pick],[data-key],[data-close]");if(!b)return;
  const d=b.dataset;
- if(d.go){S.tab=d.go;render()}
+ if(d.send){send(d.send)}
+ else if(d.go){S.tab=d.go;render()}
  else if(d.tier){S.tier=d.tier;render()}
  else if(d.pick!==undefined){S.pick=d.pick==="tie"?"tie":+d.pick;render();toast(d.pick==="tie"?"Saved: tie":"Saved: "+["Zo Computer","Notis"][+d.pick]+" was better")}
  else if(d.key){const n=D.tools.find(t=>t[1]==d.key)[0];sheet(`<b style="font-size:18px">Connect ${n}</b><p class="mut">1. Sign up and create the key yourself on ${n}'s site.<br>2. On your Mac, open Terminal in the agent-hub folder and run <code>bash setup_tool.sh ${d.key}</code><br>3. Paste the key there. It saves to your Keychain.<br>4. Restart the bot with <code>bash start.sh</code>.</p><p class="mut">Never paste a key into this app or a chat.</p><button class="p" data-close="1">Got it</button>`)}
